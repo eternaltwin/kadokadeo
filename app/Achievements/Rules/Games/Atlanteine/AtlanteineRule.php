@@ -2,56 +2,26 @@
 
 namespace App\Achievements\Rules\Games\Atlanteine;
 
-use App\Achievements\AchievementRule;
-use App\Achievements\AchievementRuleResult;
 use App\Achievements\Events\GameRunCompleted;
-use App\Enums\AchievementCategory;
+use App\Achievements\GameRule;
+use App\Achievements\Stats;
 
-abstract class AtlanteineRule implements AchievementRule
+abstract class AtlanteineRule extends GameRule
 {
-    public function __construct(private readonly string $gameKey = 'atlanteine') {}
-
-    public function category(): AchievementCategory
-    {
-        return AchievementCategory::GAME;
-    }
-
-    public function gameKey(): ?string
-    {
-        return $this->gameKey;
-    }
-
-    public function supports(object $event): bool
-    {
-        return $event instanceof GameRunCompleted && $event->gameKey() === $this->gameKey;
-    }
+    protected const GAME = 'atlanteine';
 
     public function validate(GameRunCompleted $event): bool
     {
         $levels = data_get($event->stats, 's', []);
-
-        if (!is_array($levels)) {
+        if (!Stats::isRows($levels, 8)) {
             return false;
         }
 
-        foreach ($levels as $level) {
-            if (!is_array($level) || count($level) !== 8) {
-                return false;
-            }
-
-            [$boxesInLevel, $ghostsInLevel, $boxesMoved, $ghostsKilledBySelf, $ghostsKilledByBlock, $timesKilledByWater, $movesCount, $hasPushedInLevel] = array_values($level);
-
-            foreach ([$boxesInLevel, $ghostsInLevel, $boxesMoved, $ghostsKilledBySelf, $ghostsKilledByBlock, $timesKilledByWater, $movesCount] as $value) {
-                if (!is_int($value) || $value < 0) {
-                    return false;
-                }
-            }
-
+        foreach ($levels as [, $ghostsInLevel, $boxesMoved, $ghostsKilledBySelf, $ghostsKilledByBlock, $timesKilledByWater, , $hasPushedInLevel]) {
             if ($boxesMoved > $timesKilledByWater + $ghostsKilledBySelf + 1 || $ghostsKilledBySelf + $ghostsKilledByBlock > $ghostsInLevel) {
                 return false;
             }
-
-            if (!is_int($hasPushedInLevel) || !in_array($hasPushedInLevel, [0, 1], true)) {
+            if ($hasPushedInLevel > 1) {
                 return false;
             }
         }
@@ -64,12 +34,9 @@ abstract class AtlanteineRule implements AchievementRule
         return data_get($event->stats, 's', []);
     }
 
-    protected function bestProgress(int $currentValue, int $value): AchievementRuleResult
+    // the last level was not finished: a game ends when the time runs out in a level
+    protected function finishedLevels(GameRunCompleted $event): array
     {
-        if ($value <= $currentValue) {
-            return AchievementRuleResult::unchanged($currentValue);
-        }
-
-        return AchievementRuleResult::setProgress($value);
+        return array_slice($this->levels($event), 0, -1);
     }
 }

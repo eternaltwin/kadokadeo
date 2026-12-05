@@ -1,13 +1,27 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ App\Support\LocaleResolver::forRequest(request()) }}">
 
 <head>
     <meta charset="utf-8" />
     <title>@yield('title', 'KadoKadéo')</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Les jeux de KadoKado : le jeu du jour, les classements et les clans.">
+    <link rel="canonical" href="{{ url()->current() }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- the installed site (public/manifest.webmanifest, resources/js/composables/usePwa.js) --}}
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#111317">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="KadoKadéo">
+    {{-- iOS: the page goes under the status bar, the dark bar of the top with its inset (nav/TopBar.vue) --}}
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <script type="text/javascript">
         window.Kado = {
+            // the language of the page (App\Support\LocaleResolver); the choice of it is shown when the languages are on
+            locale: @json(App\Support\LocaleResolver::forRequest(request())),
+            i18n_enabled: @json(app(App\Settings\SiteSettings::class)->i18n_enabled),
+            locales: @json(array_map(fn (App\Enums\LocalePreference $language) => $language->value, App\Enums\LocalePreference::languages())),
             public_key: '{{ str_replace("\n", "\\n", app(App\Services\RunService::class)->getPublicKey()) }}',
             achievements_enabled: @json(app(App\Settings\SiteSettings::class)->achievements_enabled),
             // the clans are open (App\Settings\ClanSettings::$enabled), else their pages say "Prochainement disponible"

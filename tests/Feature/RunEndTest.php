@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\RunVerification;
+use App\Jobs\EvaluateRunSuspicion;
 use App\Jobs\VerifyRunReplay;
 use App\Models\DailyGame;
 use App\Models\Game;
@@ -10,10 +11,13 @@ use App\Models\GamePeriodStar;
 use App\Models\Period;
 use App\Models\Run;
 use App\Models\User;
+use App\Models\UserAchievementProgress;
 use App\Services\AchievementService;
 use App\Services\RunService;
 use App\Settings\AntiCheatSettings;
 use App\Settings\ReplaySettings;
+use App\Settings\SiteSettings;
+use Database\Seeders\AchievementsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Exceptions;
@@ -134,6 +138,127 @@ class RunEndTest extends TestCase
 
         $this->assertSame(150, $run->fresh()->score);
         $this->assertSame(5, $user->fresh()->kado_points);
+    }
+
+    // what the game sends at its game over (xianxiang.Game.gameOver), read by the rules of its achievements
+    public function test_the_stats_of_a_run_of_xian_xiang_reach_its_achievements(): void
+    {
+        $this->setSettings(SiteSettings::class, ['achievements_enabled' => true]);
+        $user = User::factory()->create(['kado_points' => 0]);
+        $game = Game::factory()->create(['name' => 'Xian-Xiang']);
+        $this->seed(AchievementsSeeder::class);
+        $run = Run::factory()->for($game)->for($user)->create(['score' => 0, 'completed_at' => null]);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 14700,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => ['c' => [0, 0, 9, 12], 'p' => [2, 2, 3, 5], 'n' => 4],
+            'ac' => 0,
+        ]))->assertOk();
+
+        $values = UserAchievementProgress::query()->with('achievement')->get()->pluck('current_value', 'achievement.key')->all();
+        $this->assertSame(42, $values['total_tiles']);
+        $this->assertSame(4, $values['perfect_neighbours']);
+        $this->assertSame(12, $values['perfect_pairs']);
+        $this->assertSame(1, $values['no_one_point_pair']);
+        $this->assertSame(2, $values['perfect_colors']);
+        $this->assertSame(0, $values['min_score']);
+    }
+
+    // what the game sends at its game over (minirace.Game.gameOver), read by the rules of its achievements
+    public function test_the_stats_of_a_run_of_mini_race_reach_its_achievements(): void
+    {
+        $this->setSettings(SiteSettings::class, ['achievements_enabled' => true]);
+        $user = User::factory()->create(['kado_points' => 0]);
+        $game = Game::factory()->create(['name' => 'Mini-Race']);
+        $this->seed(AchievementsSeeder::class);
+        $run = Run::factory()->for($game)->for($user)->create(['score' => 0, 'completed_at' => null]);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 61000,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => [
+                '_ot' => [[8, 975, 1], [9, 600, 2], [11, 0], [24, 120]],
+                '_lp' => [[0, 1], [0, 0], [1, 0], [0, 0]],
+                '_pa' => [3, 2, 2],
+                '_x' => 1,
+            ],
+            'ac' => 0,
+        ]))->assertOk();
+
+        $values = UserAchievementProgress::query()->with('achievement')->get()->pluck('current_value', 'achievement.key')->all();
+        $this->assertSame(2, $values['fast_lap']);
+        $this->assertSame(3, $values['clean_laps']);
+        $this->assertSame(2, $values['pink_overtakes']);
+        $this->assertSame(1, $values['exploded']);
+        $this->assertSame(1, $values['slow_lap']);
+        $this->assertSame(1, $values['perfect_first_lap']);
+        // Pilotage économique and maîtrisé, Auto-tamponneuse, Hors délai, Coup d'essai
+        $this->assertSame(100 + 500 + 250 + 1000 + 2000, $user->fresh()->kado_points);
+    }
+
+    // what the game sends at its game over (pioutch.Game.gameOver), read by the rules of its achievements
+    public function test_the_stats_of_a_run_of_pioutch_reach_its_achievements(): void
+    {
+        $this->setSettings(SiteSettings::class, ['achievements_enabled' => true]);
+        $user = User::factory()->create(['kado_points' => 0]);
+        $game = Game::factory()->create(['name' => 'Pioutch']);
+        $this->seed(AchievementsSeeder::class);
+        $run = Run::factory()->for($game)->for($user)->create(['score' => 0, 'completed_at' => null]);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 24000,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => ['c' => 61, 's' => 52, 'l' => 5, 'f' => 4, 'lt' => [2, 2, 1, 0], 'fs' => 20500, 'mf' => 5],
+            'ac' => 0,
+        ]))->assertOk();
+
+        $values = UserAchievementProgress::query()->with('achievement')->get()->pluck('current_value', 'achievement.key')->all();
+        $this->assertSame(4, $values['furies_used']);
+        $this->assertSame(52, $values['saved']);
+        $this->assertSame(5, $values['lost']);
+        $this->assertSame(1, $values['violet_lost']);
+        $this->assertSame(20500, $values['clean_score']);
+        $this->assertSame(5, $values['fury_stock']);
+        // Colis fragile, Maître du référentiel bondissant, Folie fury-euse
+        $this->assertSame(250 + 1000 + 2000, $user->fresh()->kado_points);
+    }
+
+    public function test_the_stats_of_a_run_of_bactery_reach_its_achievements(): void
+    {
+        $this->setSettings(SiteSettings::class, ['achievements_enabled' => true]);
+        $user = User::factory()->create(['kado_points' => 0]);
+        $game = Game::factory()->create(['name' => 'Bactery']);
+        $this->seed(AchievementsSeeder::class);
+        $run = Run::factory()->for($game)->for($user)->create(['score' => 0, 'completed_at' => null]);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 17450,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => ['k' => 85, 'm' => 7, 'n' => 12, 'w' => 3, 'b' => 5],
+            'ac' => 0,
+        ]))->assertOk();
+
+        $values = UserAchievementProgress::query()->with('achievement')->get()->pluck('current_value', 'achievement.key')->all();
+        $this->assertSame(2, $values['few_bacteria']);
+        $this->assertSame(5, $values['total_stars']);
+        $this->assertSame(1, $values['high_scores']);
+        $this->assertSame(85, $values['colored_marbles']);
+        $this->assertSame(0, $values['palace']);
+        $this->assertSame(3, $values['stones']);
+        $this->assertSame(0, $values['tricolor']);
     }
 
     public function test_only_the_player_of_a_run_finishes_it(): void
@@ -317,6 +442,65 @@ class RunEndTest extends TestCase
         $this->assertSame(RunVerification::PENDING, $run->verification);
     }
 
+    public function test_a_run_that_unlocks_a_rewarded_level_is_verified_whatever_its_score(): void
+    {
+        Queue::fake();
+        $this->setSettings(SiteSettings::class, ['achievements_enabled' => true]);
+        $this->setSettings(AntiCheatSettings::class, ['verifier_enabled' => true, 'verifier_achievements' => true]);
+        $game = Game::factory()->create(['name' => 'Bactery']);
+        $this->seed(AchievementsSeeder::class);
+        $user = User::factory()->create();
+        $period = Period::factory()->create();
+        Run::factory()->for($game)->for($user)->for($period)->create(['score' => 1000]);
+        $finish = function (array $stats) use ($game, $user, $period) {
+            $run = Run::factory()->for($game)->for($user)->for($period)->create(['score' => null, 'completed_at' => null, 'contract_score' => 0]);
+            Sanctum::actingAs($user);
+            $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+                'run_id' => $run->id,
+                'score' => 1,
+                'timestamp' => now()->timestamp,
+                'replay' => null,
+                'data' => $stats,
+                'ac' => 0,
+            ]))->assertOk();
+
+            return $run;
+        };
+
+        // (the levels of few_bacteria and colored_marbles, then nothing new with the same stats)
+        $unlocking = $finish(['k' => 90, 'm' => 5, 'w' => 5, 'b' => 0]);
+        Queue::assertPushed(VerifyRunReplay::class, fn ($job) => $job->runId === $unlocking->id);
+        $this->assertSame(RunVerification::PENDING, $unlocking->fresh()->verification);
+
+        $nothingNew = $finish(['k' => 90, 'm' => 5, 'w' => 5, 'b' => 0]);
+        Queue::assertNotPushed(VerifyRunReplay::class, fn ($job) => $job->runId === $nothingNew->id);
+    }
+
+    public function test_the_runs_that_unlock_a_level_are_not_verified_by_default(): void
+    {
+        Queue::fake();
+        $this->setSettings(SiteSettings::class, ['achievements_enabled' => true]);
+        $this->setSettings(AntiCheatSettings::class, ['verifier_enabled' => true]);
+        $game = Game::factory()->create(['name' => 'Bactery']);
+        $this->seed(AchievementsSeeder::class);
+        $user = User::factory()->create();
+        $period = Period::factory()->create();
+        Run::factory()->for($game)->for($user)->for($period)->create(['score' => 1000]);
+        $run = Run::factory()->for($game)->for($user)->for($period)->create(['score' => null, 'completed_at' => null, 'contract_score' => 0]);
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 1,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => ['k' => 85, 'm' => 5, 'w' => 5, 'b' => 5],
+            'ac' => 0,
+        ]))->assertOk();
+
+        Queue::assertNotPushed(VerifyRunReplay::class);
+    }
+
     public function test_a_replay_above_the_size_limit_is_refused(): void
     {
         $this->setSettings(ReplaySettings::class, ['max_length' => 100]);
@@ -382,10 +566,65 @@ class RunEndTest extends TestCase
             ->assertJsonPath('message', 'Bad request.');
         Exceptions::assertNothingReported();
 
-        $this->mock(AchievementService::class)->shouldReceive('handleGameRunCompleted')->andThrow(new \RuntimeException('boom'));
+        $mock = $this->mock(RunService::class);
+        $mock->shouldReceive('decodeRun')->andReturn(['run_id' => $run->id]);
+        $mock->shouldReceive('confirmRun')->andThrow(new \RuntimeException('boom'));
         $this->postJson("/api/runs/{$run->id}/finish", $body)
             ->assertStatus(400)
             ->assertJsonPath('message', 'Bad request.');
         Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'boom');
+    }
+
+    public function test_an_error_of_the_stars_stops_nothing_once_the_run_is_saved(): void
+    {
+        Exceptions::fake();
+        Queue::fake();
+        $this->setSettings(AntiCheatSettings::class, ['verifier_enabled' => true]);
+        $run = Run::factory()->create(['score' => 0, 'completed_at' => null]);
+        $body = $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 999999,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => [],
+            'ac' => 0,
+        ]);
+        $real = app(RunService::class);
+        $mock = $this->mock(RunService::class);
+        $mock->shouldReceive('decodeRun')->andReturnUsing(fn (...$args) => $real->decodeRun(...$args));
+        $mock->shouldReceive('confirmRun')->andReturnUsing(fn (...$args) => $real->confirmRun(...$args));
+        $mock->shouldReceive('forgetPromotionScores');
+        $mock->shouldReceive('rewardStars')->andThrow(new \RuntimeException('boom'));
+        Sanctum::actingAs($run->user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $body)->assertOk();
+
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'boom');
+        Queue::assertPushed(VerifyRunReplay::class, fn ($job) => $job->runId === $run->id);
+    }
+
+    // a run saved with a score that nobody verifies if that stops the end of the run
+    public function test_an_error_of_the_achievements_does_not_stop_the_verification_of_the_run(): void
+    {
+        Exceptions::fake();
+        Queue::fake();
+        $this->setSettings(AntiCheatSettings::class, ['verifier_enabled' => true]);
+        $this->mock(AchievementService::class)->shouldReceive('handleGameRunCompleted')->andThrow(new \RuntimeException('boom'));
+        $run = Run::factory()->create(['score' => 0, 'completed_at' => null]);
+        Sanctum::actingAs($run->user);
+
+        $this->postJson("/api/runs/{$run->id}/finish", $this->encryptRun([
+            'run_id' => $run->id,
+            'score' => 999999,
+            'timestamp' => now()->timestamp,
+            'replay' => null,
+            'data' => [],
+            'ac' => 0,
+        ]))->assertOk()->assertJsonPath('data.achievement_updates', []);
+
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'boom');
+        Queue::assertPushed(VerifyRunReplay::class, fn ($job) => $job->runId === $run->id);
+        Queue::assertPushed(EvaluateRunSuspicion::class, fn ($job) => $job->runId === $run->id);
+        $this->assertSame(RunVerification::PENDING, $run->fresh()->verification);
     }
 }

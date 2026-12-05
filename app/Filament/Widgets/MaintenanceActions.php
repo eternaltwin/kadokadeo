@@ -6,6 +6,7 @@ use App\Models\Achievement;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class MaintenanceActions extends Widget
@@ -56,11 +57,34 @@ class MaintenanceActions extends Widget
         }
     }
 
+    public function syncAchievements(): void
+    {
+        try {
+            Artisan::call('db:seed', ['--force' => true, '--class' => 'AchievementsSeeder']);
+
+            Notification::make()
+                ->title('Succès mis à jour.')
+                ->success()
+                ->send();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            Notification::make()
+                ->title('Impossible de mettre à jour les succès.')
+                ->body('Consultez les logs pour plus de détails, puis réessayez.')
+                ->danger()
+                ->send();
+        }
+    }
+
     public function deleteAchievements(): void
     {
         try {
-            Achievement::query()->delete();
-            Artisan::call('db:seed', ['--force' => true, '--class' => 'AchievementsSeeder']);
+            // (all or nothing: a seeder that fails leaves the achievements there)
+            DB::transaction(function () {
+                Achievement::query()->delete();
+                Artisan::call('db:seed', ['--force' => true, '--class' => 'AchievementsSeeder']);
+            });
 
             Notification::make()
                 ->title('Succès supprimés et recréés.')

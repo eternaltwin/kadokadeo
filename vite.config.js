@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
@@ -15,15 +15,41 @@ import svgLoader from 'vite-svg-loader'
 // the version of the site (package.json), shown in the bar of the top (nav/TopBar.vue)
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
+// The service worker must be at the root of the site; a new content each time: the browsers see a new version. Under the
+// dev server only with VITE_PWA_DEV=true in .env (written again when it is edited; nginx serves public/).
+const writeServiceWorker = () => writeFileSync('public/sw.js', `// build ${Date.now()}\n${readFileSync('resources/js/sw.js', 'utf8')}`)
+let serviceWorkerOn = false
+const serviceWorker = {
+  name: 'kado-service-worker',
+  configResolved(config) {
+    serviceWorkerOn = config.command === 'build' || config.env.VITE_PWA_DEV === 'true'
+  },
+  buildStart() {
+    if (serviceWorkerOn) {
+      writeServiceWorker()
+    }
+  },
+  handleHotUpdate({ file }) {
+    if (serviceWorkerOn && file.endsWith('resources/js/sw.js')) {
+      writeServiceWorker()
+      return []
+    }
+  },
+}
+
+// Vitest shares the auto-imports of the site: what only serves the browser or the build stays out of its runs
+const isVitest = Boolean(process.env.VITEST)
+
 export default defineConfig({
   plugins: [
-    laravel({
+    !isVitest && serviceWorker,
+    !isVitest && laravel({
       input: ['resources/css/app.css', 'resources/js/main.js', 'resources/js/replay-player.js', 'resources/js/admin/marktwin.js'],
       refresh: true,
     }),
-    tailwindcss(),
+    !isVitest && tailwindcss(),
     vue(),
-    vueDevTools(),
+    !isVitest && vueDevTools(),
     svgLoader({
       svgo: false,
     }),
@@ -84,8 +110,19 @@ export default defineConfig({
   },
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
+    // the options of vue-i18n for a bundler: the composition API only, out of its bundle
+    __VUE_I18N_FULL_INSTALL__: true,
+    __VUE_I18N_LEGACY_API__: false,
+    __INTLIFY_PROD_DEVTOOLS__: false,
   },
   publicDir: 'public',
+  // *.spec.js: the tests that need Vue; the *.test.mjs stay under node --test
+  test: {
+    environment: 'jsdom',
+    // Testing Library unmounts between two tests through the global afterEach
+    globals: true,
+    include: ['resources/js/**/*.spec.js'],
+  },
   server: {
     origin: 'http://kadokadeo.localhost/vite',
     cors: true,

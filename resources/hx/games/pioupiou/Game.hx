@@ -91,7 +91,7 @@ class Game implements kado.GameInterface {
 		data = {
 			b: [0, 0, 0],
 			l: 0,
-			fbl: 0,
+			fbl: -1,
 			fb: [0, 0, 0],
 			bp: [0, 0, 0],
 			ch: 0,
@@ -99,7 +99,7 @@ class Game implements kado.GameInterface {
 	}
 
 	public function setMeter(n:Int):Void {
-		txt.text = n + "M";
+		txt.text = Lang.distance({distance: n});
 	}
 
 	public function update(delta:Float):Void {

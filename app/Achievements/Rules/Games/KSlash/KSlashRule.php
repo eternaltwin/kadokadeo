@@ -2,29 +2,13 @@
 
 namespace App\Achievements\Rules\Games\KSlash;
 
-use App\Achievements\AchievementRule;
-use App\Achievements\AchievementRuleResult;
 use App\Achievements\Events\GameRunCompleted;
-use App\Enums\AchievementCategory;
+use App\Achievements\GameRule;
+use App\Achievements\Stats;
 
-abstract class KSlashRule implements AchievementRule
+abstract class KSlashRule extends GameRule
 {
-    public function __construct(private readonly string $gameKey = 'kslash') {}
-
-    public function category(): AchievementCategory
-    {
-        return AchievementCategory::GAME;
-    }
-
-    public function gameKey(): ?string
-    {
-        return $this->gameKey;
-    }
-
-    public function supports(object $event): bool
-    {
-        return $event instanceof GameRunCompleted && $event->gameKey() === $this->gameKey;
-    }
+    protected const GAME = 'kslash';
 
     public function validate(GameRunCompleted $event): bool
     {
@@ -35,15 +19,22 @@ abstract class KSlashRule implements AchievementRule
         $dif = data_get($event->stats, 'dif', 0);
         $respawn = data_get($event->stats, 'respawn', 0);
         $supak = data_get($event->stats, 'supak', 0);
-        $firstStarScore = data_get($event->stats, 'fssc', 0);
+        // -1: no shuriken in the run
+        $firstStarScore = data_get($event->stats, 'fssc', -1);
         $maxs = data_get($event->stats, 'maxs', 0);
         $maxb = data_get($event->stats, 'maxb', 0);
 
-        if (!is_array($bads) || count($bads) !== 5 || !is_array($kills) || count($kills) !== 5 || !is_array($softKills) || count($softKills) !== 5) {
+        if (!Stats::isCounts($bads, 5) || !Stats::isCounts($kills, 5) || !Stats::isCounts($softKills, 5) || !Stats::isList($opts, 10, is_int(...))) {
             return false;
         }
 
-        if (!isset($opts[7]) || $respawn > $opts[7]) {
+        foreach ([$respawn, $supak, $maxs, $maxb] as $count) {
+            if (!Stats::isCount($count)) {
+                return false;
+            }
+        }
+
+        if ($respawn > $opts[7]) {
             return false;
         }
 
@@ -52,13 +43,7 @@ abstract class KSlashRule implements AchievementRule
         }
 
         foreach ($bads as $i => $bad) {
-            if (!is_int($bad) || $bad < 0) {
-                return false;
-            }
-            if (!is_int($kills[$i]) || $kills[$i] > $bad) {
-                return false;
-            }
-            if (!is_int($softKills[$i]) || $softKills[$i] > $bad) {
+            if ($kills[$i] > $bad || $softKills[$i] > $bad) {
                 return false;
             }
         }
@@ -67,23 +52,10 @@ abstract class KSlashRule implements AchievementRule
             return false;
         }
 
-        if ($firstStarScore < 0 || $firstStarScore > $event->run->score) {
+        if (!is_int($firstStarScore) || $firstStarScore < -1 || $firstStarScore > $event->run->score) {
             return false;
         }
 
-        if ($maxs < 0 || $maxs > 200) {
-            return false;
-        }
-
-        return is_array($opts) && count($opts) === 10 && is_int($dif);
-    }
-
-    protected function bestProgress(int $currentValue, int $value): AchievementRuleResult
-    {
-        if ($value <= $currentValue) {
-            return AchievementRuleResult::unchanged($currentValue);
-        }
-
-        return AchievementRuleResult::setProgress($value);
+        return $maxs <= 200 && is_int($dif);
     }
 }
