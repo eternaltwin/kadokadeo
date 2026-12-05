@@ -254,5 +254,8 @@ greenwitch.Game
 -js ./resources/js/games/charlottesquest.js
 charlottesquest.Game
 --next
+-js ./resources/js/games/iceway.js
+iceway.Game
+--next
 -js ./resources/js/games/labrute.js
 labrute.Game
