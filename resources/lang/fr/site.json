@@ -196,11 +196,7 @@
     "coming_soon": "Prochainement disponible",
     "no_clan": "Aucun clan",
     "war_ranking": "Classement des attaques",
-    "missions_ranking": "Classement des missions",
-    "other_games": "Nos autres jeux",
-    "etwin_project": "Projet EternalTwin",
-    "etwin_discord": "Discord EternalTwin",
-    "join_discord": "Nous rejoindre sur Discord"
+    "missions_ranking": "Classement des missions"
   },
   "account": {
     "title": "Mon compte",
@@ -349,6 +345,8 @@
     "feathers_other": "Ses plumes ({count}) lui ont rapporté {reward} {icon}",
     "daily_me": "Le jeu du jour ({rank}, {count} point de classement) vous a rapporté {reward} {icon} | Le jeu du jour ({rank}, {count} points de classement) vous a rapporté {reward} {icon}",
     "daily_other": "Le jeu du jour ({rank}, {count} point de classement) lui a rapporté {reward} {icon} | Le jeu du jour ({rank}, {count} points de classement) lui a rapporté {reward} {icon}",
+    "stars_me": "Vos étoiles vous ont rapporté {reward} {icon}",
+    "stars_other": "Ses étoiles lui ont rapporté {reward} {icon}",
     "ordinal_one": "er",
     "ordinal_two": "e",
     "ordinal_few": "e",
@@ -441,6 +439,8 @@
     "crash_close": "Fermer ce message",
     "crash_copied": "Détails techniques copiés.",
     "crash_copy_failed": "Copie impossible. Veuillez copier manuellement.",
+    "webgl_unsupported_title": "Votre navigateur ne peut pas afficher les jeux : WebGL y est désactivé ou indisponible.",
+    "webgl_unsupported_text": "Vérifiez que l'accélération graphique (ou matérielle) est activée dans les paramètres de votre navigateur, puis fermez-le complètement et rouvrez-le. Si cela ne suffit pas, mettez à jour le pilote de votre carte graphique, ou désactivez les extensions qui bloquent WebGL.",
     "no_canvas": "Votre navigateur ne supporte pas Canvas. Veuillez installer un navigateur plus moderne afin de jouer.",
     "star_green": "Étoile verte",
     "star_orange": "Étoile orange",
@@ -640,6 +640,7 @@
     "reserve": "Réserver",
     "score": "Score de mission du clan : {score} ({count} mission(s) réussie(s))",
     "mission": "Mission {number}",
+    "mission_attempt": "Mission {number} – essai {attempt}",
     "rules_member": "Réussissez toutes les étapes avant la fin du temps imparti ({countdown}) : votre clan remportera {reward} points{double} et passera à la mission suivante ({next} pour la réussir). Sinon, il perdra un point par étape non réussie, moins une. Les parties des missions sont gratuites !",
     "rules_other": "Si le clan réussit toutes les étapes avant la fin du temps imparti ({countdown}), il remportera {reward} points{double} et passera à la mission suivante ({next} pour la réussir).",
     "double_points": "Double points",
@@ -663,6 +664,7 @@
     "use": "Utiliser",
     "period_missions": "Missions de la période",
     "mission_status": "Mission {number} : {status}",
+    "mission_attempt_status": "Mission {number} – essai {attempt} : {status}",
     "points_double": "({points} points{double})",
     "points": "({points} points)",
     "option_won": "option gagnée :",
@@ -733,8 +735,7 @@
     "total": "Total"
   },
   "clan_game_picker": {
-    "loading": "Chargement des jeux...",
-    "favorite": "Jeu favori"
+    "loading": "Chargement des jeux..."
   },
   "clan_period_banner": {
     "title": "Tournoi des clans - Période {period}",
@@ -783,6 +784,7 @@
     "counts_again": "Si vous rejouez, votre nouvelle partie comptera aussi pour votre clan.",
     "normal_run": "Si vous rejouez, ce sera une partie normale : elle ne comptera plus pour votre clan.",
     "closed": "Cette action de clan est terminée ou a expiré. Retournez sur la page de votre clan pour en lancer une nouvelle.",
+    "missing": "Cette action de clan n'existe plus : une autre l'a remplacée avant que vous l'ayez jouée, ou vous avez quitté le clan. Retournez sur la page de votre clan pour en lancer une nouvelle.",
     "loading_game": "Chargement du jeu ...",
     "points": "{score} pts",
     "improve": "Améliorez votre attaque contre le clan {clan} : votre score ne remplacera celui de l'attaque ({score}) que s'il est meilleur.",

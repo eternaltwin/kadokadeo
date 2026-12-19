@@ -2,13 +2,12 @@
 
 namespace App\Services;
 
-use App\Events\UserCountersChanged;
+use App\Enums\KadoPointReason;
 use App\Models\DailyGame;
 use App\Models\DailyRankingResult;
 use App\Models\Period;
 use App\Models\User;
 use App\Settings\SiteSettings;
-use App\Support\Realtime;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -32,7 +31,7 @@ class DailyRankingService
 
     private const CURRENT_STANDINGS_SECONDS = 60;
 
-    public function __construct(private readonly ScoreService $scoreService) {}
+    public function __construct(private readonly Rankings $rankings) {}
 
     public static function pointsForPosition(int $position): int
     {
@@ -52,7 +51,7 @@ class DailyRankingService
     // the period of the day of this game is over: its ranking is frozen, or about to be
     public function isClosed(DailyGame $dailyGame): bool
     {
-        return (bool) $this->periodOfDay($dailyGame->day)?->end_at->isPast();
+        return (bool) $this->periodOfDay($dailyGame->day)?->isOver();
     }
 
     /**
@@ -101,7 +100,7 @@ class DailyRankingService
             return collect();
         }
 
-        $positionsByUser = $this->scoreService->rankedDailyRuns($dailyGameIds)
+        $positionsByUser = $this->rankings->rankedDailyRuns($dailyGameIds)
             ->where('rank_position', '<=', self::TOP)
             ->get(['user_id', 'rank_position'])
             ->groupBy('user_id');
@@ -140,9 +139,8 @@ class DailyRankingService
         }
 
         $kadoPerPoint = max(0, app(SiteSettings::class)->daily_ranking_kado_per_point);
-        $paidUserIds = [];
 
-        DB::transaction(function () use ($period, $standings, $kadoPerPoint, &$paidUserIds) {
+        DB::transaction(function () use ($period, $standings, $kadoPerPoint) {
             foreach ($standings as $player) {
                 $result = DailyRankingResult::query()->create([
                     'period_id' => $period->id,
@@ -156,27 +154,13 @@ class DailyRankingService
                     continue;
                 }
 
-                $user = $result->user;
-                $user->increment('kado_points', $result->reward);
-
                 // (never the run as a source: taking a run back takes back every point it brought)
-                $userPoint = $user->userPoints()->create([
-                    'period_id' => $period->id,
-                    'delta' => $result->reward,
-                    'reason' => 'daily ranking',
-                    'source_type' => DailyRankingResult::class,
-                    'source_id' => $result->id,
-                ]);
+                $userPoint = app(KadoLedger::class)->credit($result->user_id, $result->reward, KadoPointReason::DAILY_RANKING, $result, $period->id);
 
                 $result->user_point_id = $userPoint->id;
                 $result->save();
-                $paidUserIds[] = $user->id;
             }
         });
-
-        foreach ($paidUserIds as $userId) {
-            Realtime::send(new UserCountersChanged($userId));
-        }
 
         if (config('discord-alerts.webhook_urls.scores')) {
             DiscordAlert::to('scores')->message($this->discordMessage($period, $standings));

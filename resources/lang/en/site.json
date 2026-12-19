@@ -196,11 +196,7 @@
     "coming_soon": "Coming soon",
     "no_clan": "No clans",
     "war_ranking": "Attack ranking",
-    "missions_ranking": "Mission ranking",
-    "other_games": "Our other games",
-    "etwin_project": "EternalTwin project",
-    "etwin_discord": "EternalTwin Discord",
-    "join_discord": "Join us on Discord"
+    "missions_ranking": "Mission ranking"
   },
   "account": {
     "title": "My account",
@@ -349,6 +345,8 @@
     "feathers_other": "Their feathers ({count}) earned them {reward} {icon}",
     "daily_me": "The game of the day ({rank}, {count} ranking point) earned you {reward} {icon} | The game of the day ({rank}, {count} ranking points) earned you {reward} {icon}",
     "daily_other": "The game of the day ({rank}, {count} ranking point) earned them {reward} {icon} | The game of the day ({rank}, {count} ranking points) earned them {reward} {icon}",
+    "stars_me": "Your stars earned you {reward} {icon}",
+    "stars_other": "Their stars earned them {reward} {icon}",
     "ordinal_one": "st",
     "ordinal_two": "nd",
     "ordinal_few": "rd",
@@ -441,6 +439,8 @@
     "crash_close": "Close this message",
     "crash_copied": "Technical details copied.",
     "crash_copy_failed": "Could not copy. Please copy manually.",
+    "webgl_unsupported_title": "Your browser cannot display the games: WebGL is turned off or unavailable in it.",
+    "webgl_unsupported_text": "Check that graphics (or hardware) acceleration is turned on in the settings of your browser, then close it completely and open it again. If that is not enough, update the driver of your graphics card, or turn off the extensions that block WebGL.",
     "no_canvas": "Your browser does not support Canvas. Please install a more modern browser to play.",
     "star_green": "Green star",
     "star_orange": "Orange star",
@@ -640,6 +640,7 @@
     "reserve": "Reserve",
     "score": "Clan mission score: {score} (one mission completed) | Clan mission score: {score} ({count} missions completed)",
     "mission": "Mission {number}",
+    "mission_attempt": "Mission {number} – attempt {attempt}",
     "rules_member": "Complete every step before time runs out ({countdown}): your clan will win {reward} points{double} and move on to the next mission ({next} to complete it). Otherwise, it will lose one point per unfinished step, minus one. Mission games are free!",
     "rules_other": "If the clan completes every step before time runs out ({countdown}), it will win {reward} points{double} and move on to the next mission ({next} to complete it).",
     "double_points": "Double points",
@@ -663,6 +664,7 @@
     "use": "Use",
     "period_missions": "Missions of the period",
     "mission_status": "Mission {number}: {status}",
+    "mission_attempt_status": "Mission {number} – attempt {attempt}: {status}",
     "points_double": "({points} points{double})",
     "points": "({points} points)",
     "option_won": "option won:",
@@ -733,8 +735,7 @@
     "total": "Total"
   },
   "clan_game_picker": {
-    "loading": "Loading games...",
-    "favorite": "Favorite game"
+    "loading": "Loading games..."
   },
   "clan_period_banner": {
     "title": "Clan tournament - Period {period}",
@@ -783,6 +784,7 @@
     "counts_again": "If you play again, your new game will also count for your clan.",
     "normal_run": "If you play again, it will be a normal game: it will no longer count for your clan.",
     "closed": "This clan action is over or has expired. Go back to your clan page to start a new one.",
+    "missing": "This clan action no longer exists: another one replaced it before you played it, or you left the clan. Go back to your clan page to start a new one.",
     "loading_game": "Loading the game ...",
     "points": "{score} pts",
     "improve": "Improve your attack against the clan {clan}: your score will replace the attack's ({score}) only if it is better.",
