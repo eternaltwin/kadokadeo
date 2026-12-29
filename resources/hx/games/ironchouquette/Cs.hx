@@ -34,16 +34,6 @@ class Cs {
 
 	public static function init() {}
 
-	// COLOR
-	public static function colToObj32(col) {
-		return {
-			a: col >>> 24,
-			r: (col >> 16) & 0xFF,
-			g: (col >> 8) & 0xFF,
-			b: col & 0xFF
-		};
-	}
-
 	// DIST ANG
 	public static function getDist(o1, o2) {
 		var dx = o1.x - o2.x;

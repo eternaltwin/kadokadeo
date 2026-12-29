@@ -279,7 +279,7 @@ class Hero extends Phys {
 			var max = 2;
 			var mc = Cs.game.dm.attach("mcSpeed", Game.DP_PARTS);
 			mc.gotoAndStop(boost);
-			mc._xscale = (120 + boost * 40) * 2;
+			mc._xscale = SpeedTrail.auraScale(boost);
 			mc._yscale = mc._xscale;
 			for (k in 0...max) {
 				var coef = k / max;
@@ -299,6 +299,7 @@ class Hero extends Phys {
 				}
 			}
 			mc.removeMovieClip();
+			Cs.game.speedTrail.add(x, y, boost);
 
 			var r = ray * (((60 + boost * 40) * 1.7) / 100) * 1.3;
 			for (i in 0...boost) {

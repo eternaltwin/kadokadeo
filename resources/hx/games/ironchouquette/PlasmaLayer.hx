@@ -74,6 +74,7 @@ class PlasmaLayer {
 			uSrc: tex[0],
 			uTexel: new js.lib.Float32Array([1 / base.realWidth, 1 / base.realHeight]),
 			uScroll: 0.0,
+			uKeepTop: additive ? 0.0 : 1.0,
 			uMult: new js.lib.Float32Array([1, 1, 1, 1]),
 			uOff: new js.lib.Float32Array([0, 0, 0, 0]),
 			uBias: new js.lib.Float32Array([0, 0, 0, 0]),
@@ -235,8 +236,9 @@ class PlasmaLayer {
 
 	/**
 		Blur of `blur` pixels (box, like BlurFilter quality 1), then ColorTransform `mult` * colour + `off` (offsets in 0..255
-		like Flash, on the colours without premultiplied alpha), then scroll of `scroll` pixels down (rows uncovered at the
-		top are left as they are, like BitmapData.scroll). Waiting stamps are drawn first.
+		like Flash, on the colours without premultiplied alpha), then scroll of `scroll` pixels down. The rows uncovered at
+		the top are left as they are, like BitmapData.scroll, except in the additive layer (the SPEED aura), where they are
+		emptied: the aura of a hero near the top left whole columns on the screen. Waiting stamps are drawn first.
 	**/
 	public function step(blur:Float, mult:Array<Float>, off:Array<Float>, scroll:Int) {
 		flush();
@@ -341,13 +343,13 @@ void main(void) {
 			return p;
 		var b = new StringBuf();
 		b.add("#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n");
-		b.add("varying vec2 vUv;\nuniform sampler2D uSrc;\nuniform vec2 uTexel;\nuniform float uScroll;\n");
+		b.add("varying vec2 vUv;\nuniform sampler2D uSrc;\nuniform vec2 uTexel;\nuniform float uScroll;\nuniform float uKeepTop;\n");
 		b.add("uniform vec4 uMult;\nuniform vec4 uOff;\nuniform vec4 uBias;\n");
 		for (i in 0...k + 1)
 			b.add('uniform float uW$i;\n');
 		// outside the bitmap is transparent (no clamp to edge)
 		b.add("vec4 tap(vec2 p) {\n\tvec2 q = step(vec2(0.0), p) * step(p, vec2(1.0));\n\treturn texture2D(uSrc, p) * (q.x * q.y);\n}\n");
-		b.add("void main(void) {\n\tvec2 uv = vUv;\n\tif (uv.y - uScroll >= 0.0) uv.y -= uScroll;\n\tvec4 s = vec4(0.0);\n");
+		b.add("void main(void) {\n\tvec2 uv = vUv;\n\tif (uKeepTop < 0.5 || uv.y - uScroll >= 0.0) uv.y -= uScroll;\n\tvec4 s = vec4(0.0);\n");
 		for (j in -k...k + 1)
 			for (i in -k...k + 1)
 				b.add('\ts += tap(uv + vec2(${i}.0, ${j}.0) * uTexel) * (uW${i < 0 ? -i : i} * uW${j < 0 ? -j : j});\n');

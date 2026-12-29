@@ -115,7 +115,7 @@ class Game implements kado.GameInterface {
 	public var shots:ShotsSprite;
 	public var plasma:ASprite;
 	public var plasmaLayers:Array<PlasmaLayer>;
-	public var speedField:SpeedField;
+	public var speedTrail:SpeedTrail;
 
 	var plasmaMatrix = new Matrix();
 
@@ -395,7 +395,7 @@ class Game implements kado.GameInterface {
 		}
 		plasma._xscale = 100 / pq;
 		plasma._yscale = 100 / pq;
-		speedField = new SpeedField(w, h);
+		speedTrail = new SpeedTrail();
 	}
 
 	// blur of the original (BlurFilter, in pixels of the bitmap), its pq being twice ours
@@ -411,7 +411,7 @@ class Game implements kado.GameInterface {
 			if (plasmaLayers[i] != null)
 				plasmaLayers[i].step(plasmaBlur(i, Timer.tmod), PLASMA_MULT[i], PLASMA_OFF[i], scroll);
 
-		speedField.step(hero != null && hero.weapons[Hero.WP_SPEED][0] > 0, plasmaBlur(0, Timer.tmod), scroll);
+		speedTrail.step(hero != null && hero.weapons[Hero.WP_SPEED][0] > 0, scroll / pq);
 	}
 
 	// the stamps of the step, drawn in the layers before the picture is shown
@@ -432,8 +432,6 @@ class Game implements kado.GameInterface {
 		m.translate((mc._x) * pq, (mc._y + PLASMA_CACHE) * pq);
 		// BitmapData.draw(mc, m, ColorTransform(alpha offset -255 + _alpha * 2.55), mc.blendMode)
 		layer.draw(mc, m, mc._alpha / 100, mc.blendMode);
-		if (n == 0)
-			speedField.draw(mc, m, mc._alpha / 100);
 	}
 
 	public function setPq(n) {

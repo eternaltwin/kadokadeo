@@ -72,7 +72,7 @@ class Bads extends Phys {
 		yMax:Float
 	}>;
 	public var seekerLimit:Float;
-	public var speedColorPhase:Int;
+	public var speedPhase:Int;
 
 	public function new(mc) {
 		if (mc == null)
@@ -110,7 +110,7 @@ class Bads extends Phys {
 		}
 
 		waitTimer = 200;
-		speedColorPhase = Seed.random(2);
+		speedPhase = Seed.random(2);
 	}
 
 	public function setLevel(lvl:Float) {
@@ -215,34 +215,24 @@ class Bads extends Phys {
 			}
 		}
 
-		// SPEED COLOR
-		if (Cs.game.hero.weapons[Hero.WP_SPEED][0] > 0 && Cs.game.speedField.active) {
-			if ((Cs.game.frameId + speedColorPhase) % 2 == 0) {
-				var px = Std.int(root._x * Cs.game.pq);
-				var py = Std.int((root._y + Game.PLASMA_CACHE) * Cs.game.pq);
-				if (px >= 0 && py >= 0) {
-					var col = Cs.game.speedField.getPixel(px, py);
-					var o = Cs.colToObj32(col);
-					var lim = 50;
-					var score = o.r * 1.2;
-					if (o.g == 0 && score > lim) {
-						var c = (score - lim) / (255 - lim);
-						var isDead = damage((0.07 + 1 * c) * Timer.tmod * 2);
-						if (isDead) {
-							Cs.game.stats.spk[Hero.WP_SPEED] += 1;
-						}
-						if (Seed.randomVfx(Std.int(Math.max(1, 2 / Timer.tmod))) == 0) {
-							var mc = Cs.game.dm.attach("partStatic", Game.DP_PARTS);
-							mc.removeOnFrame = 5;
-							mc.play();
-							mc._x = x + (Seed.randVfx() * 2 - 1) * ray;
-							mc._y = y + (Seed.randVfx() * 2 - 1) * ray;
-							mc._xscale = 100 + c * 100;
-							mc._yscale = mc._xscale;
-							mc._rotation = Seed.randVfx() * 360;
-							mc.blendMode = BlendModes.ADD;
-						}
-					}
+		// SPEED (every other step, twice the damage)
+		if (Cs.game.hero.weapons[Hero.WP_SPEED][0] > 0 && (Cs.game.frameId + speedPhase) % 2 == 0) {
+			var power = Cs.game.speedTrail.damageTo(this);
+			if (power > 0) {
+				var isDead = damage(power * 2 * Timer.tmod);
+				if (isDead) {
+					Cs.game.stats.spk[Hero.WP_SPEED] += 1;
+				}
+				if (Seed.randomVfx(Std.int(Math.max(1, 2 / Timer.tmod))) == 0) {
+					var mc = Cs.game.dm.attach("partStatic", Game.DP_PARTS);
+					mc.removeOnFrame = 5;
+					mc.play();
+					mc._x = x + (Seed.randVfx() * 2 - 1) * ray;
+					mc._y = y + (Seed.randVfx() * 2 - 1) * ray;
+					mc._xscale = 100 + Math.min(power, 1) * 100;
+					mc._yscale = mc._xscale;
+					mc._rotation = Seed.randVfx() * 360;
+					mc.blendMode = BlendModes.ADD;
 				}
 			}
 		}

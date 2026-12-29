@@ -12,7 +12,7 @@ To change their graphics, write a new `<game>_assets.py` / `<game>_data.py` from
 | Kanji's Nightmare (`kanjisnightmare`) | platform | the first Clip runtime, `Digits.hx` (numbers in the SWF font), `warmShaders`, `Sprite.setRoot(mc, true)` (interpolation kept when a sprite changes) |
 | Pioutch (`pioutch`) | skill game | made from the **released** SWF (archive SWF different, names obfuscated, code decompiled), `Clip.runLater` (frame scripts after a `goto` of the code), blend modes and filters baked per clip |
 | Mini-Race (`minirace`) | racing, mouse | mouse capture (`setPointerCapture`), finger = mouse on touch screens, glows baked, light streaks as `NineSlicePlane`, skid marks painted in a RenderTexture during `update`, `hitTest` replaced by a run-length mask |
-| Iron Chouquette (`ironchouquette`) | shooter | plasma trails rewritten for mobile (`PlasmaLayer.hx`: batched stamps + one shader pass), gameplay reading a CPU copy instead of GPU pixels (`SpeedField.hx`) |
+| Iron Chouquette (`ironchouquette`) | shooter | plasma trails rewritten for mobile (`PlasmaLayer.hx`: batched stamps + one shader pass), the SPEED aura hurts by circles (`SpeedTrail.hx`) instead of reading the pixels of the plasma |
 | Kanji's Adventure (`kanjisadventure`) | turn-based roguelike | a full bot (stairs, items, fights, bag, shop), `Ent.display(true)`, many monsters on screen; older `S()` / `I()` scaling |
 | Ellon in the Dark (`elloninthedark`) | action | nested animations, score text, tentacle strokes; the `null` pitfall (Golgoth `shootRate`); older `S()` / `I()` scaling |
 | Xian Xiang (`xianxiang`) | puzzle, mouse | the simplest port |
